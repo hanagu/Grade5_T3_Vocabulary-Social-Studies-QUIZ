@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spelling & Meaning Quiz Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 폰트 설정 */
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&family=Noto+Sans+KR:wght@500;700&family=Noto+Sans+JP:wght@500;700&family=Noto+Sans+SC:wght@500;700&display=swap');
+        
+        body {
+            font-family: 'Nunito', 'Noto Sans KR', sans-serif;
+            background-color: #f0f7ff;
+            color: #1e293b;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            box-sizing: border-box;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 700px;
+            background: #ffffff;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            padding: 40px 30px;
+            text-align: center;
+            margin-top: 20px;
+            position: relative;
+        }
+
+        /* 발음 듣기 버튼 */
+        .audio-btn {
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            font-size: 28px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0 auto 15px auto;
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3);
+            transition: transform 0.2s, background-color 0.2s;
+        }
+        .audio-btn:hover {
+            transform: scale(1.1);
+            background-color: #2563eb;
+        }
+        .audio-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* 발음 기호 */
+        .ipa-text {
+            font-family: 'Times New Roman', serif;
+            font-size: 1.5rem;
+            color: #64748b;
+            margin-bottom: 20px;
+        }
+
+        /* 번역 배지 영역 */
+        .translations {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        
+        .trans-badge {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 16px;
+            border-radius: 14px;
+            border: 1px solid;
+            min-width: 100px;
+        }
+
+        /* 언어별 색상 및 폰트 설정 */
+        .badge-kr { 
+            background: #eef2ff; /* 연한 파랑 */
+            color: #4f46e5; 
+            border-color: #c7d2fe; 
+            flex-direction: row; /* 한국어는 병음이 없으므로 가로 정렬 */
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+        
+        .badge-zh { 
+            background: #fef2f2; /* 연한 빨강 */
+            color: #dc2626; 
+            border-color: #fecaca; 
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+        
+        .badge-jp { 
+            background: #ecfdf5; /* 연한 초록 */
+            color: #059669; 
+            border-color: #a7f3d0; 
+            font-family: 'Noto Sans JP', sans-serif;
+        }
+
+        /* 병음 / 히라가나 스타일 */
+        .trans-badge .pronunciation {
+            font-size: 0.75rem;
+            margin-bottom: 2px;
+            font-weight: 600;
+            opacity: 0.85;
+            letter-spacing: 0.5px;
+        }
+        
+        .trans-badge .word {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        /* 예문 박스 */
+        .sentence-box {
+            background-color: #f8fafc;
+            border: 2px dashed #cbd5e1;
+            padding: 20px;
+            border-radius: 16px;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+
+        .blank-space {
+            display: inline-block;
+            min-width: 100px;
+            border-bottom: 3px solid #3b82f6;
+            color: #3b82f6;
+            padding: 0 10px;
+            text-align: center;
+            margin: 0 5px;
+        }
+
+        /* 스펠링 입력/블록 영역 */
+        .slots-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 30px;
+            min-height: 60px;
+        }
+
+        .slot {
+            width: 50px;
+            height: 60px;
+            border: 3px solid #e2e8f0;
+            border-radius: 12px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 2rem;
+            font-weight: 600;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #0f172a;
+            background: #ffffff;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.2s;
+        }
+
+        .slot.filled {
+            border-color: #3b82f6;
+            background: #eff6ff;
+            box-shadow: 0 4px 6px rgba(59, 130, 246, 0.1);
+        }
+
+        .letters-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: #f1f5f9;
+            padding: 20px;
+            border-radius: 16px;
+        }
+
+        .letter-btn {
+            width: 55px;
+            height: 65px;
+            background: #ffffff;
+            border: 2px solid #cbd5e1;
+            border-radius: 12px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 2rem;
+            font-weight: 600;
+            color: #334155;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #cbd5e1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-transform: uppercase;
+            transition: all 0.1s;
+        }
+
+        .letter-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #cbd5e1;
+        }
+
+        .letter-btn.hidden {
+            visibility: hidden;
+            opacity: 0;
+        }
+
+        /* 애니메이션 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+        .shake { animation: shake 0.4s ease-in-out; border-color: #ef4444 !important; background: #fef2f2 !important; color: #ef4444 !important;}
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .correct-pop { animation: pop 0.4s ease-out; border-color: #22c55e !important; background: #f0fdf4 !important; color: #16a34a !important;}
+
+        /* 결과 화면 */
+        .result-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+        }
+
+        .primary-btn {
+            background-color: #3b82f6;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 700;
+            padding: 15px 30px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #2563eb;
+            margin-top: 20px;
+            transition: all 0.1s;
+        }
+        .primary-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #2563eb;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #e2e8f0;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #22c55e;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="w-full max-w-2xl px-4 flex justify-between items-center text-slate-500 font-bold mb-2">
+        <div id="score-display">Score: 0</div>
+        <div id="progress-text">1 / 14</div>
+    </div>
+    
+    <div class="w-full max-w-2xl px-4">
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+    </div>
+
+    <div class="game-container" id="game-container">
+        
+        <!-- Play Audio Button -->
+        <button class="audio-btn" onclick="playAudio()" title="Listen to the word">
+            🔊
+        </button>
+        <div class="ipa-text" id="ipa-display">/ˈproʊtest/</div>
+
+        <!-- Translations with Pinyin and Hiragana -->
+        <div class="translations">
+            <div class="trans-badge badge-kr" id="trans-kr">
+                <!-- Korean injected here -->
+            </div>
+            <div class="trans-badge badge-zh" id="trans-zh">
+                <!-- Chinese injected here -->
+            </div>
+            <div class="trans-badge badge-jp" id="trans-jp">
+                <!-- Japanese injected here -->
+            </div>
+        </div>
+
+        <!-- Sentence with Blank -->
+        <div class="sentence-box" id="sentence-display">
+            They held a peaceful <span class="blank-space">???</span> in the park.
+        </div>
+
+        <!-- Answer Slots -->
+        <div class="slots-container" id="slots-container">
+            <!-- Slots generated by JS -->
+        </div>
+
+        <!-- Scrambled Letters -->
+        <div class="letters-container" id="letters-container">
+            <!-- Letters generated by JS -->
+        </div>
+
+    </div>
+
+    <!-- Result Screen -->
+    <div class="game-container result-screen" id="result-screen">
+        <h1 class="text-5xl font-extrabold text-blue-600 mb-4">Quiz Complete! 🎉</h1>
+        <p class="text-2xl text-slate-600 mb-8 font-bold">You scored: <span id="final-score" class="text-green-500">0</span> / 14</p>
+        <div id="mistakes-container" class="text-left w-full bg-red-50 p-6 rounded-xl mb-6 hidden">
+            <h3 class="text-xl font-bold text-red-600 mb-4">Words to Review:</h3>
+            <ul id="mistakes-list" class="list-disc pl-6 text-lg text-slate-700 space-y-2 font-bold"></ul>
+        </div>
+        <button class="primary-btn" onclick="startQuiz()">Play Again</button>
+    </div>
+
+    <script>
+        // Vocabulary Database with Pinyin and Hiragana
+        const rawVocabData = [
+            { w: "protest", p: "/ˈproʊtest/", 
+              zh: { w: "抗议", pinyin: "kàng yì" }, 
+              jp: { w: "抗議", kana: "こうぎ" }, 
+              kr: "항의, 시위", ex: "they held a peaceful ___ in the park." },
+            
+            { w: "conflict", p: "/ˈkɑːnflɪkt/", 
+              zh: { w: "冲突", pinyin: "chōng tū" }, 
+              jp: { w: "衝突", kana: "しょうとつ" }, 
+              kr: "갈등, 충돌", ex: "the two friends had a ___ over a game." },
+            
+            { w: "peaceful", p: "/ˈpiːsfl/", 
+              zh: { w: "和平的", pinyin: "hé píng de" }, 
+              jp: { w: "平和な", kana: "へいわな" }, 
+              kr: "평화로운", ex: "we had a ___ walk by the river." },
+            
+            { w: "directly", p: "/dəˈrektli/", 
+              zh: { w: "直接地", pinyin: "zhí jiē de" }, 
+              jp: { w: "直接", kana: "ちょくせつ" }, 
+              kr: "직접적으로", ex: "she looked ___ at the teacher." },
+            
+            { w: "law", p: "/lɔː/", 
+              zh: { w: "法律", pinyin: "fǎ lǜ" }, 
+              jp: { w: "法律", kana: "ほうりつ" }, 
+              kr: "법", ex: "we must follow the ___ to stay safe." },
+            
+            { w: "rights", p: "/raɪts/", 
+              zh: { w: "权利", pinyin: "quán lì" }, 
+              jp: { w: "権利", kana: "けんり" }, 
+              kr: "권리", ex: "every person has basic human ___." },
+            
+            { w: "fairness", p: "/ˈfernəs/", 
+              zh: { w: "公平", pinyin: "gōng píng" }, 
+              jp: { w: "公平", kana: "こうへい" }, 
+              kr: "공정성", ex: "the teacher treats all students with ___." },
+            
+            { w: "responsibility", p: "/rɪˌspɑːnsəˈbɪləti/", 
+              zh: { w: "责任", pinyin: "zé rèn" }, 
+              jp: { w: "責任", kana: "せきにん" }, 
+              kr: "책임", ex: "feeding the dog is my ___." },
+            
+            { w: "equality", p: "/ɪˈkwɑːləti/", 
+              zh: { w: "平等", pinyin: "píng děng" }, 
+              jp: { w: "平等", kana: "びょうどう" }, 
+              kr: "평등", ex: "___ means everyone gets the same chance." },
+            
+            { w: "military", p: "/ˈmɪləteri/", 
+              zh: { w: "军事", pinyin: "jūn shì" }, 
+              jp: { w: "軍隊", kana: "ぐんたい" }, 
+              kr: "군사, 군대", ex: "he wants to join the ___ to protect his country." },
+            
+            { w: "representative", p: "/ˌreprɪˈzentətɪv/", 
+              zh: { w: "代表", pinyin: "dài biǎo" }, 
+              jp: { w: "代表", kana: "だいひょう" }, 
+              kr: "대표자", ex: "she is our class ___." },
+            
+            { w: "benefit", p: "/ˈbenɪfɪt/", 
+              zh: { w: "益处", pinyin: "yì chù" }, 
+              jp: { w: "利益", kana: "りえき" }, 
+              kr: "이익, 혜택", ex: "eating fruits has a great ___ for your health." },
+            
+            { w: "vote", p: "/voʊt/", 
+              zh: { w: "投票", pinyin: "tóu piào" }, 
+              jp: { w: "投票", kana: "とうひょう" }, 
+              kr: "투표하다", ex: "we will ___ for the new class president." },
+            
+            { w: "election", p: "/ɪˈlekʃn/", 
+              zh: { w: "选举", pinyin: "xuǎn jǔ" }, 
+              jp: { w: "選挙", kana: "せんきょ" }, 
+              kr: "선거", ex: "my dad voted in the city ___." }
+        ];
+
+        let quizQueue = [];
+        let mistakes = [];
+        let currentWordIndex = 0;
+        let score = 0;
+        let targetWord = "";
+        let currentInput = [];
+        let scrambledLetters = [];
+        
+        // DOM Elements
+        const ipaDisplay = document.getElementById('ipa-display');
+        const transKr = document.getElementById('trans-kr');
+        const transZh = document.getElementById('trans-zh');
+        const transJp = document.getElementById('trans-jp');
+        const sentenceDisplay = document.getElementById('sentence-display');
+        const slotsContainer = document.getElementById('slots-container');
+        const lettersContainer = document.getElementById('letters-container');
+        const progressText = document.getElementById('progress-text');
+        const scoreDisplay = document.getElementById('score-display');
+        const progressFill = document.getElementById('progress-fill');
+        const gameContainer = document.getElementById('game-container');
+        const resultScreen = document.getElementById('result-screen');
+
+        // Text-to-Speech Function
+        function playAudio() {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(targetWord);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.85; // 조금 천천히 발음
+                window.speechSynthesis.speak(utterance);
+            } else {
+                alert("Sorry, your browser doesn't support audio reading.");
+            }
+        }
+
+        // Shuffle Array
+        function shuffle(array) {
+            let cur = array.length, temp, rand;
+            while (cur !== 0) {
+                rand = Math.floor(Math.random() * cur);
+                cur -= 1;
+                temp = array[cur];
+                array[cur] = array[rand];
+                array[rand] = temp;
+            }
+            return array;
+        }
+
+        function startQuiz() {
+            quizQueue = shuffle([...rawVocabData]);
+            mistakes = [];
+            currentWordIndex = 0;
+            score = 0;
+            
+            gameContainer.style.display = 'block';
+            resultScreen.style.display = 'none';
+            
+            updateScore();
+            loadWord();
+        }
+
+        function updateScore() {
+            scoreDisplay.innerText = `Score: ${score}`;
+            progressText.innerText = `${currentWordIndex + 1} / ${quizQueue.length}`;
+            progressFill.style.width = `${((currentWordIndex) / quizQueue.length) * 100}%`;
+        }
+
+        function loadWord() {
+            if (currentWordIndex >= quizQueue.length) {
+                showResults();
+                return;
+            }
+
+            const data = quizQueue[currentWordIndex];
+            targetWord = data.w;
+            currentInput = new Array(targetWord.length).fill(null);
+            
+            // Set Text (Injecting Pinyin and Kana)
+            ipaDisplay.innerText = data.p;
+            transKr.innerText = data.kr;
+            
+            transZh.innerHTML = `
+                <span class="pronunciation">${data.zh.pinyin}</span>
+                <span class="word">${data.zh.w}</span>
+            `;
+            
+            transJp.innerHTML = `
+                <span class="pronunciation">${data.jp.kana}</span>
+                <span class="word">${data.jp.w}</span>
+            `;
+            
+            // Format Sentence
+            const parts = data.ex.split('___');
+            sentenceDisplay.innerHTML = `${parts[0]}<span class="blank-space">? ? ?</span>${parts[1] || ''}`;
+
+            // Auto Play audio when word loads
+            setTimeout(playAudio, 300);
+
+            // Generate Slots
+            slotsContainer.innerHTML = '';
+            for(let i=0; i<targetWord.length; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'slot';
+                slot.dataset.index = i;
+                slot.onclick = () => returnLetter(i);
+                slotsContainer.appendChild(slot);
+            }
+
+            // Generate Scrambled Letters
+            scrambledLetters = shuffle(targetWord.split('').map((char, id) => ({char, id})));
+            renderLetters();
+            updateScore();
+        }
+
+        function renderLetters() {
+            lettersContainer.innerHTML = '';
+            scrambledLetters.forEach(obj => {
+                const btn = document.createElement('div');
+                btn.className = 'letter-btn';
+                btn.innerText = obj.char;
+                if (currentInput.find(input => input && input.id === obj.id)) {
+                    btn.classList.add('hidden');
+                } else {
+                    btn.onclick = () => selectLetter(obj);
+                }
+                lettersContainer.appendChild(btn);
+            });
+            renderSlots();
+        }
+
+        function renderSlots() {
+            const slots = slotsContainer.children;
+            for(let i=0; i<slots.length; i++) {
+                if(currentInput[i]) {
+                    slots[i].innerText = currentInput[i].char;
+                    slots[i].classList.add('filled');
+                } else {
+                    slots[i].innerText = '';
+                    slots[i].classList.remove('filled');
+                }
+            }
+        }
+
+        function selectLetter(letterObj) {
+            const emptyIndex = currentInput.findIndex(val => val === null);
+            if (emptyIndex !== -1) {
+                currentInput[emptyIndex] = letterObj;
+                renderLetters();
+                checkAnswer();
+            }
+        }
+
+        function returnLetter(slotIndex) {
+            if (currentInput[slotIndex]) {
+                currentInput[slotIndex] = null;
+                renderLetters();
+            }
+        }
+
+        function checkAnswer() {
+            if (!currentInput.includes(null)) {
+                const formedWord = currentInput.map(obj => obj.char).join('');
+                
+                if (formedWord === targetWord) {
+                    // Correct!
+                    const slots = slotsContainer.children;
+                    for(let i=0; i<slots.length; i++) {
+                        slots[i].classList.add('correct-pop');
+                    }
+                    const data = quizQueue[currentWordIndex];
+                    const parts = data.ex.split('___');
+                    sentenceDisplay.innerHTML = `${parts[0]}<span class="blank-space" style="border-color:#22c55e; color:#22c55e; font-weight:800;">${targetWord}</span>${parts[1] || ''}`;
+                    
+                    score += 10;
+                    playAudio();
+
+                    setTimeout(() => {
+                        currentWordIndex++;
+                        loadWord();
+                    }, 1500);
+
+                } else {
+                    // Incorrect
+                    const slots = slotsContainer.children;
+                    for(let i=0; i<slots.length; i++) {
+                        slots[i].classList.add('shake');
+                    }
+                    
+                    if(!mistakes.includes(targetWord)) {
+                        mistakes.push(targetWord);
+                    }
+
+                    setTimeout(() => {
+                        for(let i=0; i<slots.length; i++) {
+                            slots[i].classList.remove('shake');
+                        }
+                        currentInput = new Array(targetWord.length).fill(null);
+                        renderLetters();
+                    }, 600);
+                }
+            }
+        }
+
+        function showResults() {
+            gameContainer.style.display = 'none';
+            resultScreen.style.display = 'flex';
+            progressFill.style.width = '100%';
+            
+            document.getElementById('final-score').innerText = score;
+            
+            const mistakesContainer = document.getElementById('mistakes-container');
+            const mistakesList = document.getElementById('mistakes-list');
+            
+            if (mistakes.length > 0) {
+                mistakesContainer.classList.remove('hidden');
+                mistakesList.innerHTML = '';
+                mistakes.forEach(w => {
+                    const li = document.createElement('li');
+                    li.innerText = w;
+                    mistakesList.appendChild(li);
+                });
+            } else {
+                mistakesContainer.classList.add('hidden');
+            }
+        }
+
+        // Initialize
+        window.onload = startQuiz;
+
+    </script>
+</body>
+</html>
